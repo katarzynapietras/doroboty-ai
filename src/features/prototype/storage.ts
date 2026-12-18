@@ -1,7 +1,11 @@
 import { initialState, stateSchema, type State } from "./model";
+import { ROUTING_WORK_SAMPLE_ID, WORK_SAMPLE_ID, workSampleOpen } from "./work-sample";
+
 export const STORAGE_KEY = "doroboty.prototype.v1";
 export const MAX_SCENARIO_BYTES = 2_000_000;
 const encoder = new TextEncoder();
+const invalidScenario =
+  "Nieprawidłowy plik lub nieobsługiwana wersja danych. Dotychczasowy stan pozostaje bez zmian.";
 export const STORAGE_UNAVAILABLE =
   "Bezpieczny zapis w przeglądarce jest niedostępny. Wyeksportuj zmiany przed zamknięciem strony.";
 export interface StoragePort {
@@ -11,13 +15,28 @@ export interface StoragePort {
 export function parseState(raw: string): State {
   if (encoder.encode(raw).length > MAX_SCENARIO_BYTES)
     throw new Error("Plik jest za duży (maksymalnie 2 MB).");
+  let input: unknown;
   try {
-    return stateSchema.parse(JSON.parse(raw));
+    input = JSON.parse(raw);
   } catch {
-    throw new Error(
-      "Nieprawidłowy plik lub nieobsługiwana wersja danych. Dotychczasowy stan pozostaje bez zmian.",
-    );
+    throw new Error(invalidScenario);
   }
+  // Check before schema parsing can discard the study marker.
+  if (typeof input === "object" && input !== null && "workSampleStudy" in input)
+    throw new Error("Ten plik zawiera sesję moderatorską. Wybierz zwykłą kopię scenariusza.");
+  const parsed = stateSchema.safeParse(input);
+  if (!parsed.success) throw new Error(invalidScenario);
+  for (const { stage, workSample } of parsed.data.applications) {
+    if (
+      workSample?.status === "assigned" &&
+      workSample.exerciseId === ROUTING_WORK_SAMPLE_ID &&
+      workSampleOpen(stage) &&
+      !Object.values(workSample.draft ?? {}).some(Boolean)
+    ) {
+      workSample.exerciseId = WORK_SAMPLE_ID;
+    }
+  }
+  return parsed.data;
 }
 export function serializeState(state: State) {
   const raw = JSON.stringify(state);

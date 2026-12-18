@@ -5,8 +5,9 @@ import { RecordSheet } from "@/components/record-sheet";
 import { CvAttachment } from "./cv-attachment";
 import { MatchScore } from "./match-score";
 import { stageLabels, type Application, type Stage } from "./model";
+import { nextStepLabels, workSampleStatus, type WorkSampleNextStep } from "./work-sample";
 
-type RecordEvent = { stage: Stage; at: string; note?: string };
+type RecordEvent = { stage: Stage; at: string; note?: string; workSampleStep?: WorkSampleNextStep };
 const dateFormat = new Intl.DateTimeFormat("pl-PL", {
   dateStyle: "medium",
   timeStyle: "short",
@@ -21,10 +22,20 @@ export function ApplicationRecord({
   statusRef,
   children,
   footer,
+  priority,
+  workSample,
 }: {
   application: Pick<
     Application,
-    "candidateId" | "candidateName" | "jobTitle" | "stage" | "answer" | "cv" | "score" | "summary"
+    | "candidateId"
+    | "candidateName"
+    | "jobTitle"
+    | "stage"
+    | "answer"
+    | "cv"
+    | "score"
+    | "summary"
+    | "workSample"
   >;
   companyName: string;
   audience: "candidate" | "employer";
@@ -32,11 +43,14 @@ export function ApplicationRecord({
   statusRef?: Ref<HTMLSpanElement>;
   children?: ReactNode;
   footer?: ReactNode;
+  priority?: ReactNode;
+  workSample?: ReactNode;
 }) {
   const candidate = audience === "candidate";
   const title = candidate ? application.jobTitle : application.candidateName;
   const context = candidate ? application.candidateName : application.jobTitle;
   const submitted = history[0];
+  const sampleStatus = workSampleStatus(application);
   return (
     <article className="recruiting-record">
       <header className="recruiting-header">
@@ -56,6 +70,7 @@ export function ApplicationRecord({
             {stageLabels[application.stage]}
           </span>
           <MatchScore score={application.score} />
+          {sampleStatus && <span className="record-stage">{sampleStatus}</span>}
           {submitted && (
             <span>
               Złożona:{" "}
@@ -67,6 +82,7 @@ export function ApplicationRecord({
       <div className="recruiting-layout">
         <RecordSheet
           label={candidate ? "Twoja wysłana aplikacja" : "Materiały kandydata"}
+          priority={priority}
           sections={[
             {
               value: "answer",
@@ -93,6 +109,9 @@ export function ApplicationRecord({
                 </>
               ),
             },
+            ...(workSample
+              ? [{ value: "work-sample", label: "Zadanie praktyczne", content: workSample }]
+              : []),
           ]}
           footer={footer}
         >
@@ -104,9 +123,24 @@ export function ApplicationRecord({
             <ProcessTimeline
               items={history.map((event, index) => ({
                 id: `${index}-${event.at}`,
-                title: stageLabels[event.stage],
+                title: event.workSampleStep
+                  ? nextStepLabels[event.workSampleStep.decision]
+                  : stageLabels[event.stage],
                 dateTime: event.at,
-                content: event.note || undefined,
+                content: event.workSampleStep ? (
+                  <>
+                    <p>{event.workSampleStep.rationale}</p>
+                    {event.workSampleStep.interviewNote && (
+                      <p>{event.workSampleStep.interviewNote}</p>
+                    )}
+                    {event.workSampleStep.question && <p>{event.workSampleStep.question}</p>}
+                    {event.workSampleStep.excerpt && (
+                      <blockquote>{event.workSampleStep.excerpt}</blockquote>
+                    )}
+                  </>
+                ) : (
+                  event.note || undefined
+                ),
               }))}
             />
           </section>

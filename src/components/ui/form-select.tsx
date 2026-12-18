@@ -23,6 +23,8 @@ export function FormSelect({
   options,
   placeholder = "Wybierz",
   ariaLabel,
+  invalid,
+  describedBy,
   required,
   disabled,
   className,
@@ -37,6 +39,8 @@ export function FormSelect({
   options: FormSelectOption[];
   placeholder?: string;
   ariaLabel?: string;
+  invalid?: boolean;
+  describedBy?: string;
   required?: boolean;
   disabled?: boolean;
   className?: string;
@@ -61,7 +65,13 @@ export function FormSelect({
         required={required}
         disabled={disabled}
       >
-        <SelectTrigger id={id} aria-label={ariaLabel} className={cn("w-full", triggerClassName)}>
+        <SelectTrigger
+          id={id}
+          aria-label={ariaLabel}
+          aria-invalid={invalid || undefined}
+          aria-describedby={describedBy}
+          className={cn("w-full", triggerClassName)}
+        >
           <SelectValue placeholder={placeholder}>{selectedLabel}</SelectValue>
         </SelectTrigger>
         <SelectContent align="start">

@@ -2,6 +2,15 @@ import { z } from "zod";
 import marketplace from "./data/marketplace.json" with { type: "json" };
 import people from "./data/people.json" with { type: "json" };
 import type { JobWithCompany } from "@/features/jobs/types";
+import {
+  isWorkSampleExcerpt,
+  isWorkSampleJob,
+  updateWorkSample,
+  workSampleSchema,
+  workSampleNextStepSchema,
+  workSampleStepStage,
+  type WorkSampleAction,
+} from "./work-sample";
 
 const id = z
   .string()
@@ -118,8 +127,16 @@ const applicationSchema = z.object({
   score: z.number().int().min(0).max(100),
   summary: text,
   stage: z.enum(stages),
+  workSample: workSampleSchema.optional(),
   events: z
-    .array(z.object({ stage: z.enum(stages), at: z.iso.datetime(), note: text }))
+    .array(
+      z.object({
+        stage: z.enum(stages),
+        at: z.iso.datetime(),
+        note: text,
+        workSampleStep: workSampleNextStepSchema.optional(),
+      }),
+    )
     .min(1)
     .max(30),
 });
@@ -170,12 +187,27 @@ export const stateSchema = z
       )
         problem("Invalid application reference");
       keys.add(key);
-      if (a.events[0]?.stage !== "submitted" || a.events.at(-1)?.stage !== a.stage)
+      if (a.workSample && !isWorkSampleJob(a.jobId, a.companyId))
+        problem("Work sample belongs to an unsupported job");
+      if (
+        a.events[0]?.stage !== "submitted" ||
+        a.events[0].workSampleStep ||
+        a.events.at(-1)?.stage !== a.stage
+      )
         problem("Invalid application history");
       for (let i = 1; i < a.events.length; i++) {
         const before = a.events[i - 1];
         const after = a.events[i];
-        if (!(
+        if (after.workSampleStep) {
+          if (
+            a.workSample?.status !== "submitted" ||
+            a.workSample.submittedAt > after.at ||
+            workSampleStepStage(before.stage, after.workSampleStep.decision) !== after.stage ||
+            (after.workSampleStep.excerpt &&
+              !isWorkSampleExcerpt(a.workSample.response, after.workSampleStep.excerpt))
+          )
+            problem("Invalid work sample next step");
+        } else if (!(
           nextStages[before.stage].includes(after.stage) ||
           (after.stage === "withdrawn" &&
             !["hired", "rejected", "withdrawn"].includes(before.stage))
@@ -213,7 +245,8 @@ export type Action =
   | { type: "stage"; applicationId: string; stage: Stage; note: string }
   | { type: "withdraw"; applicationId: string }
   | { type: "publish"; job: z.infer<typeof jobSchema> }
-  | { type: "company"; name: string; description: string };
+  | { type: "company"; name: string; description: string }
+  | WorkSampleAction;
 
 export function initialState(): State {
   const state = stateSchema.parse({
@@ -317,24 +350,35 @@ export function transition(
       }),
     );
     s.drafts = s.drafts.filter((x) => !(x.candidateId === p.id && x.jobId === job.id));
-  } else if (action.type === "stage" || action.type === "withdraw") {
+  } else if (
+    action.type === "stage" ||
+    action.type === "withdraw" ||
+    action.type === "assign_work_sample" ||
+    action.type === "save_work_sample" ||
+    action.type === "submit_work_sample" ||
+    action.type === "record_work_sample_step"
+  ) {
     const application = s.applications.find((x) => x.id === action.applicationId);
     if (!application) return fail("Nie znaleziono aplikacji.");
-    const stage = action.type === "withdraw" ? "withdrawn" : action.stage;
-    if (action.type === "withdraw") {
-      const p = candidate();
-      if (
-        application.candidateId !== p.id ||
-        ["hired", "rejected", "withdrawn"].includes(application.stage)
-      )
-        fail("Nie można wycofać tej aplikacji.");
+    if (action.type === "stage" || action.type === "withdraw") {
+      const stage = action.type === "withdraw" ? "withdrawn" : action.stage;
+      if (action.type === "withdraw") {
+        const p = candidate();
+        if (
+          application.candidateId !== p.id ||
+          ["hired", "rejected", "withdrawn"].includes(application.stage)
+        )
+          fail("Nie można wycofać tej aplikacji.");
+      } else {
+        const p = employer();
+        if (application.companyId !== p.companyId || !nextStages[application.stage].includes(stage))
+          fail("Ta zmiana etapu nie jest dostępna.");
+      }
+      application.stage = stage;
+      application.events.push({ stage, at: now, note: action.type === "stage" ? action.note : "" });
     } else {
-      const p = employer();
-      if (application.companyId !== p.companyId || !nextStages[application.stage].includes(stage))
-        fail("Ta zmiana etapu nie jest dostępna.");
+      updateWorkSample(application, person, action, now);
     }
-    application.stage = stage;
-    application.events.push({ stage, at: now, note: action.type === "stage" ? action.note : "" });
   } else if (action.type === "publish") {
     const p = employer();
     const job = jobSchema.parse(action.job);

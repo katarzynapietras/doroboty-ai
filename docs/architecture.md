@@ -8,7 +8,11 @@ JSON marketplace/person fixtures → initialState → PrototypeProvider → feat
 
 Candidate source notes, generated draft and approved application are distinct fields. Submission snapshots CV, candidate name, job title, scenario score and summary. Employer stage events are appended, with private-in-the-UI notes. Profile/job edits do not rewrite submitted records.
 
+The BrightLabs AI Operations Specialist exercise uses the same candidate and employer application routes. A draft belongs to the assigned exercise. Submission freezes the responses, and the employer records an invitation or closure in the stage history. The employer sees the criteria and any private interview note.
+
 The portal uses one versioned localStorage key. Import validates schema/version, unique IDs, cross-references and stage history before replacing state. Save and export use the same compact JSON with a 2 MB limit in UTF-8 bytes. An edit above that limit leaves the current scenario in place. Settings can download an unreadable original save, import a valid file or explicitly reset.
+
+Settings can restore an ordinary older Test 1 backup into the portal. The import discards the old scenario marker and preserves answers, drafts with text and decisions. Moderator session files are rejected before the current scenario is replaced.
 
 ## Features
 
