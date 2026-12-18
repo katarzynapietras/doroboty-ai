@@ -23,13 +23,13 @@ Karolina and Tomasz see their respective companies in the interface; this is rol
 
 ## Save, share and recover
 
-Changes survive reload in this browser. Settings can export a JSON file, import a scenario or reset to fixtures. Import/reset asks before replacing state. If a save is incompatible, download the original before resetting. Storage failure is shown explicitly; export before closing the tab. Use one editing tab at a time.
+Saved changes survive reload in this browser. Settings can export a JSON file, import a scenario or reset to fixtures. Import and reset ask for confirmation. If a save is incompatible, download the original before resetting. If your tab warns that another tab saved first or that storage is unavailable, export your copy before reloading or closing the tab. Reloading opens the most recent saved copy. An edit above 2 MB is rejected so the current scenario can still be exported and restored.
 
 A URL shares the interface, not your local changes. To transfer a scenario, share the exported file and import it in the other browser. Exports include all personas, applications and notes; never enter real personal data.
 
 ## Static build
 
-Run npm run build. Serve dist/ through any static HTTP host. No provider account is needed for local development. Do not open index.html via file://; ES modules need HTTP. Hash links work without route rewrite configuration.
+Run npm run build. Serve dist/ through static hosting with HTTPS to enable browser save coordination. Local development works at the loopback address without a provider account. Open the app through a web address so the browser can load its modules. Hash links work without route rewrite configuration.
 
 ## Verification
 

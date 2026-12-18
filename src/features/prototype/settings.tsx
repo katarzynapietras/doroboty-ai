@@ -2,7 +2,7 @@ import { useState, type ChangeEvent } from "react";
 import { Button } from "@/components/ui/button";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { usePrototype } from "./store";
-import { serializeState, MAX_IMPORT_BYTES } from "./storage";
+import { serializeState, MAX_SCENARIO_BYTES } from "./storage";
 import { PageTitle } from "./shell";
 
 export function downloadText(name: string, text: string, type = "application/json") {
@@ -16,17 +16,18 @@ export function downloadText(name: string, text: string, type = "application/jso
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
 export function SettingsPage() {
-  const { state, reset, importState, original } = usePrototype();
+  const { state, reset, importState, original, scenarioMessage, setScenarioMessage } =
+    usePrototype();
   const [pending, setPending] = useState<"reset" | "import" | null>(null);
+  const [saving, setSaving] = useState(false);
   const [raw, setRaw] = useState("");
   const [error, setError] = useState("");
-  const [message, setMessage] = useState("");
   async function readFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     e.target.value = "";
     setError("");
     if (!file) return;
-    if (file.size > MAX_IMPORT_BYTES) {
+    if (file.size > MAX_SCENARIO_BYTES) {
       setError("Plik jest za duży (maksymalnie 2 MB).");
       return;
     }
@@ -37,13 +38,25 @@ export function SettingsPage() {
       setError("Nie udało się odczytać pliku.");
     }
   }
-  function confirm() {
+  async function confirm() {
+    setSaving(true);
+    setScenarioMessage("");
     if (pending === "reset") {
-      reset();
-      setMessage("Przywrócono scenariusz początkowy.");
-    } else if (importState(raw)) {
-      setMessage("Dane zostały zaimportowane.");
+      const saved = await reset();
+      setScenarioMessage(
+        saved
+          ? "Przywrócono scenariusz początkowy."
+          : "Przywrócono scenariusz początkowy tylko w tej karcie.",
+      );
+    } else {
+      const saved = await importState(raw);
+      if (saved !== null) {
+        setScenarioMessage(
+          saved ? "Dane zostały zaimportowane." : "Wczytano dane tylko w tej karcie.",
+        );
+      }
     }
+    setSaving(false);
     setPending(null);
   }
   return (
@@ -91,7 +104,7 @@ export function SettingsPage() {
             {error}
           </p>
         )}
-        {message && <p role="status">{message}</p>}
+        {scenarioMessage && <p role="status">{scenarioMessage}</p>}
       </section>
       <section className="prototype-panel prototype-form mt-6">
         <h2>O prototypie</h2>
@@ -108,7 +121,7 @@ export function SettingsPage() {
         title={pending === "reset" ? "Zresetować scenariusz?" : "Zastąpić dane scenariusza?"}
         description="Ta operacja zastąpi lokalne zmiany. Możesz najpierw wyeksportować dane."
         label={pending === "reset" ? "Resetuj" : "Importuj"}
-        pending={false}
+        pending={saving}
         onConfirm={confirm}
       />
     </>

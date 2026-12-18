@@ -39,11 +39,14 @@ export function RecruitingApplication({ application }: { application: Applicatio
                     key={stage}
                     variant={stage === "rejected" ? "outline" : "default"}
                     onClick={() => {
-                      if (run({ type: "stage", applicationId: application.id, stage, note })) {
-                        setNote("");
-                        setAnnouncement(`Zapisano etap: ${stageLabels[stage]}.`);
-                        pendingFocus.current = true;
-                      }
+                      void run(
+                        { type: "stage", applicationId: application.id, stage, note },
+                        () => {
+                          setNote("");
+                          setAnnouncement(`Zapisano etap: ${stageLabels[stage]}.`);
+                          pendingFocus.current = true;
+                        },
+                      );
                     }}
                   >
                     {stageLabels[stage]}

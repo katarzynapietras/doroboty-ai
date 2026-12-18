@@ -44,11 +44,11 @@ export function CandidateApplication({ application }: { application: Application
                   ref={confirmRef}
                   variant="destructive"
                   onClick={() => {
-                    if (run({ type: "withdraw", applicationId: application.id })) {
+                    void run({ type: "withdraw", applicationId: application.id }, () => {
                       focusAfter.current = "status";
                       setConfirming(false);
                       setAnnouncement("Aplikacja została wycofana.");
-                    }
+                    });
                   }}
                 >
                   Potwierdź wycofanie
