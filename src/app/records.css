@@ -244,6 +244,95 @@
   line-height: 1.65;
   white-space: pre-wrap;
 }
+.work-sample-form,
+.work-sample-response {
+  display: grid;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  gap: 16px;
+}
+.record-priority {
+  display: grid;
+  min-width: 0;
+  gap: 24px;
+  padding-bottom: 24px;
+  margin-bottom: 16px;
+  border-bottom: 1px solid #d8d5d1;
+  overflow-wrap: anywhere;
+}
+.record-priority h3 {
+  margin: 0 0 12px;
+}
+.record-priority .work-sample-form h3 {
+  margin: 0;
+}
+.work-sample-criteria,
+.work-sample-step-summary,
+.work-sample-example {
+  padding: 14px;
+  border-radius: var(--gui-radius-s);
+  background: var(--gui-canvas);
+}
+.work-sample-criteria li + li,
+.work-sample-step-summary p + p,
+.work-sample-step-summary blockquote {
+  margin-top: 8px;
+}
+.work-sample-step-summary :is(p, blockquote) {
+  white-space: pre-wrap;
+}
+.work-sample-task-context,
+.work-sample-example {
+  margin-top: 12px;
+}
+.work-sample-task-context summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.work-sample-form h3,
+.work-sample-form .record-actions,
+.work-sample-form textarea {
+  margin: 0;
+}
+.work-sample-response :is(dt, dd, p) {
+  white-space: pre-wrap;
+}
+.work-sample-response dt {
+  margin-bottom: 4px;
+  font-weight: 600;
+}
+.work-sample-examples {
+  margin: 20px 0;
+  padding: 14px;
+  background: var(--gui-canvas);
+  border-radius: var(--gui-radius-s);
+}
+.work-sample-examples summary {
+  cursor: pointer;
+  font-weight: 600;
+}
+.work-sample-examples ol {
+  margin-top: 10px;
+  padding-left: 24px;
+  list-style: decimal;
+}
+.work-sample-examples li + li {
+  margin-top: 8px;
+}
+.work-sample-review {
+  max-width: 36rem;
+}
+.work-sample-review [data-slot="select-trigger"] {
+  white-space: normal;
+}
+.work-sample-review [data-slot="select-value"] {
+  -webkit-line-clamp: unset;
+}
+.work-sample-assignment + .work-sample-stage-note {
+  margin-top: 26px;
+  padding-top: 24px;
+  border-top: 1px solid #d8d5d1;
+}
 @media (max-width: 1100px) {
   .recruiting-layout {
     gap: 24px;
@@ -275,6 +364,15 @@
   }
 }
 @media (max-width: 600px) {
+  .record-tabs:has([data-record-section="work-sample"]) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .record-tabs:has([data-record-section="work-sample"]) .record-tab {
+    min-width: 0;
+    padding-inline: 8px;
+    white-space: normal;
+  }
   .record-breadcrumb {
     margin-bottom: 20px;
     font-size: 12px;

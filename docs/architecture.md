@@ -8,13 +8,17 @@ JSON marketplace/person fixtures → initialState → PrototypeProvider → feat
 
 Candidate source notes, generated draft and approved application are distinct fields. Submission snapshots CV, candidate name, job title, scenario score and summary. Employer stage events are appended, with private-in-the-UI notes. Profile/job edits do not rewrite submitted records.
 
-Storage uses one versioned localStorage key. Import validates schema/version, unique IDs, cross-references and stage history before replacing state. Unreadable/incompatible saves are protected against automatic overwrite; settings can download the original raw save, import a valid file or explicitly reset. Failed/quota-limited persistence leaves the in-memory app usable and offers export. Import/export is capped at 2 MB; no binary CV storage.
+The BrightLabs AI Operations Specialist exercise uses the same candidate and employer application routes. A draft belongs to the assigned exercise. Submission freezes the responses, and the employer records an invitation or closure in the stage history. The employer sees the criteria and any private interview note.
+
+The portal uses one versioned localStorage key. Import validates schema/version, unique IDs, cross-references and stage history before replacing state. Save and export use the same compact JSON with a 2 MB limit in UTF-8 bytes. An edit above that limit leaves the current scenario in place. Settings can download an unreadable original save, import a valid file or explicitly reset.
+
+Settings can restore an ordinary older Test 1 backup into the portal. The import discards the old scenario marker and preserves answers, drafts with text and decisions. Moderator session files are rejected before the current scenario is replaced.
 
 ## Features
 
 src/features/prototype owns model/storage/state and page compositions. src/features/jobs retains reusable presentation/filter/description logic; src/components/ui owns Base UI controls. Keep changes small.
 
-LocalStorage is origin-specific. Reload preserves state; another browser/device/port starts separately. No cross-tab live synchronization is provided; close other tabs before editing/importing. Hash links reference records in the receiving browser, not transferred records.
+LocalStorage is origin-specific. Each write acquires a Web Lock for its key and compares the stored value with the tab's last known snapshot. A conflict or unavailable browser storage leaves the tab's changes in memory for export. Browsers without Web Locks also work in memory. Reload reads the latest successful save. Another browser, device or port starts separately. Hash links use records in the receiving browser.
 
 ## Evidence and distribution
 

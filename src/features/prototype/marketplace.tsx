@@ -23,6 +23,7 @@ import {
 } from "@/features/jobs/presentation";
 import type { JobWithCompany } from "@/features/jobs/types";
 import { usePrototype } from "./store";
+import { isWorkSampleJob } from "./work-sample";
 import { currentPerson, publishedJobs } from "./model";
 import { NotFound } from "./shell";
 import { cn } from "@/lib/utils";
@@ -459,6 +460,16 @@ export function JobPage() {
             <section id="role" tabIndex={-1} className="pp-offer-section">
               <h2>O roli</h2>
               <JobDescription description={job.description} />
+              {isWorkSampleJob(job.id, job.companyId) && (
+                <section className="pp-offer-section">
+                  <h3>Zadanie praktyczne</h3>
+                  <p>
+                    Po złożeniu aplikacji rekruter może zlecić Ci krótkie zadanie o usprawnieniu
+                    pracy z fakturami w BrightLabs. Jeśli je otrzymasz, znajdziesz je w szczegółach
+                    w „Moich aplikacjach”.
+                  </p>
+                </section>
+              )}
             </section>
           </div>
         </div>

@@ -1,6 +1,14 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { initialState, transition, type Action, type State } from "./model";
-import { parseState, readState, saveState, type StoragePort } from "./storage";
+import {
+  parseState,
+  readState,
+  saveState,
+  serializeState,
+  STORAGE_KEY,
+  STORAGE_UNAVAILABLE,
+  type StoragePort,
+} from "./storage";
 function browserStorage(): StoragePort | null {
   try {
     return window.localStorage;
@@ -13,24 +21,40 @@ function useStore() {
   const [state, setState] = useState(loaded.state);
   const [issue, setIssue] = useState(loaded.issue);
   const [error, setError] = useState("");
-  const [blocked, setBlocked] = useState(loaded.blocked);
+  const [scenarioMessage, setScenarioMessage] = useState("");
+  const persisted = useRef({ snapshot: loaded.snapshot, blocked: loaded.blocked });
   const latest = useRef(state);
-  function commit(next: State, replace = false) {
-    latest.current = next;
-    setState(next);
-    setError("");
-    if (blocked && !replace) return;
+  async function persist(raw: string, replace: boolean) {
     try {
-      saveState(browserStorage(), next);
-      setIssue("");
-      if (replace) setBlocked(false);
+      if (!navigator.locks) throw new Error(STORAGE_UNAVAILABLE);
+      return await navigator.locks.request(STORAGE_KEY, () => {
+        const current = persisted.current;
+        if (current.blocked && !replace) return false;
+        saveState(browserStorage(), current.snapshot, raw);
+        current.snapshot = raw;
+        current.blocked = false;
+        setIssue("");
+        return true;
+      });
     } catch (e) {
-      setIssue((e as Error).message);
+      setIssue(
+        e instanceof Error && !(e instanceof DOMException) ? e.message : STORAGE_UNAVAILABLE,
+      );
+      return false;
     }
   }
-  function run(action: Action) {
+  async function commit(next: State, replace = false, onAccepted?: () => void) {
+    const raw = serializeState(next);
+    latest.current = next;
+    setError("");
+    const saved = await persist(raw, replace);
+    onAccepted?.();
+    setState(next);
+    return saved;
+  }
+  async function run(action: Action, onAccepted?: () => void) {
     try {
-      commit(transition(latest.current, action));
+      await commit(transition(latest.current, action), false, onAccepted);
       return true;
     } catch (e) {
       setError(
@@ -41,14 +65,13 @@ function useStore() {
       return false;
     }
   }
-  function importState(raw: string) {
+  async function importState(raw: string) {
     try {
       const next = parseState(raw);
-      commit(next, true);
-      return true;
+      return await commit(next, true);
     } catch (e) {
       setError((e as Error).message);
-      return false;
+      return null;
     }
   }
   useEffect(() => {
@@ -58,11 +81,15 @@ function useStore() {
     state,
     issue,
     error,
-    blocked,
     original: loaded.original,
+    scenarioMessage,
+    setScenarioMessage,
     run,
     importState,
-    clearError: () => setError(""),
+    clearError: () => {
+      setError("");
+      setScenarioMessage("");
+    },
     reset: () => commit(initialState(), true),
   };
 }

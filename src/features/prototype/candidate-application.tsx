@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { ApplicationRecord } from "./application-record";
 import type { Application } from "./model";
 import { usePrototype } from "./store";
+import { CandidateWorkSample } from "./work-sample-form";
 
 export function CandidateApplication({ application }: { application: Application }) {
   const { state, run } = usePrototype();
@@ -27,8 +28,11 @@ export function CandidateApplication({ application }: { application: Application
         application={application}
         companyName={company?.name ?? ""}
         audience="candidate"
-        history={application.events.map(({ stage, at }) => ({ stage, at }))}
+        history={application.events
+          .filter(({ workSampleStep }) => !workSampleStep?.question)
+          .map(({ stage, at }) => ({ stage, at }))}
         statusRef={statusRef}
+        workSample={application.workSample && <CandidateWorkSample application={application} />}
         footer={
           terminal ? (
             <p className="record-caption">
@@ -44,11 +48,11 @@ export function CandidateApplication({ application }: { application: Application
                   ref={confirmRef}
                   variant="destructive"
                   onClick={() => {
-                    if (run({ type: "withdraw", applicationId: application.id })) {
+                    void run({ type: "withdraw", applicationId: application.id }, () => {
                       focusAfter.current = "status";
                       setConfirming(false);
                       setAnnouncement("Aplikacja została wycofana.");
-                    }
+                    });
                   }}
                 >
                   Potwierdź wycofanie
