@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import { initialState, transition, type Action, type State } from "./model";
+import { usePostHog } from "@posthog/react";
+import { currentPerson, initialState, transition, type Action, type State } from "./model";
 import {
   parseState,
   readState,
@@ -97,6 +98,36 @@ type Store = ReturnType<typeof useStore>;
 const Context = createContext<Store | null>(null);
 export function PrototypeProvider({ children }: { children: ReactNode }) {
   const store = useStore();
+  const posthog = usePostHog();
+  const identifiedId = useRef<string | null>(null);
+  const activePerson = currentPerson(store.state);
+  const activeId = activePerson?.id ?? null;
+  const activeName = activePerson?.name;
+  const activeRole = activePerson?.role;
+  const activeCompanyId = activePerson?.companyId;
+  // The prototype's "sign in" is choosing a person, so identity follows the active person:
+  // identify when one is selected, reset when it changes to another person or to none.
+  useEffect(() => {
+    if (!posthog?.__loaded || activeId === identifiedId.current) return;
+    if (activeId === null) {
+      posthog.reset();
+    } else {
+      // identify() ignores a different id while one is already set, so clear the previous person first.
+      if (
+        identifiedId.current !== null ||
+        (posthog.get_property("$user_state") === "identified" &&
+          posthog.get_distinct_id() !== activeId)
+      ) {
+        posthog.reset();
+      }
+      posthog.identify(activeId, {
+        name: activeName,
+        role: activeRole,
+        ...(activeCompanyId ? { company_id: activeCompanyId } : {}),
+      });
+    }
+    identifiedId.current = activeId;
+  }, [posthog, activeId, activeName, activeRole, activeCompanyId]);
   return <Context.Provider value={store}>{children}</Context.Provider>;
 }
 export function usePrototype() {

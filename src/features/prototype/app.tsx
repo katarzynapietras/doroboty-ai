@@ -1,4 +1,6 @@
-import { HashRouter, Routes, Route, Navigate } from "react-router";
+import { useEffect, useRef } from "react";
+import { HashRouter, Routes, Route, Navigate, useLocation } from "react-router";
+import { usePostHog } from "@posthog/react";
 import { PrototypeProvider } from "./store";
 import { Shell, NotFound } from "./shell";
 import HomePage from "./home";
@@ -17,6 +19,20 @@ import {
 import { EmployerJobs, EmployerJobEditor, CompanyEditor } from "./employer";
 import { SettingsPage, PrivacyPage } from "./settings";
 import { CasePage } from "./case";
+// HashRouter changes only the URL hash, which posthog-js's history_change pageviews ignore,
+// so capture a $pageview for each in-app navigation. The initial load is captured by the SDK.
+function PageviewTracker() {
+  const posthog = usePostHog();
+  const location = useLocation();
+  const lastPath = useRef(location.pathname + location.search);
+  useEffect(() => {
+    const path = location.pathname + location.search;
+    if (path === lastPath.current) return;
+    lastPath.current = path;
+    posthog?.capture("$pageview");
+  }, [posthog, location.pathname, location.search]);
+  return null;
+}
 function AppRoutes() {
   return (
     <Routes>
@@ -151,6 +167,7 @@ export function App() {
   return (
     <PrototypeProvider>
       <HashRouter>
+        <PageviewTracker />
         <AppRoutes />
       </HashRouter>
     </PrototypeProvider>

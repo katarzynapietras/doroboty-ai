@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState } from "react";
+import { usePostHog } from "@posthog/react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ApplicationRecord } from "./application-record";
@@ -14,6 +15,7 @@ import { beforeInterview, decisionLabels, isWorkSampleJob, workSampleStatus } fr
 
 export function RecruitingApplication({ application }: { application: Application }) {
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const [note, setNote] = useState("");
   const [announcement, setAnnouncement] = useState("");
   const statusRef = useRef<HTMLSpanElement>(null);
@@ -103,6 +105,12 @@ export function RecruitingApplication({ application }: { application: Applicatio
                       void run(
                         { type: "stage", applicationId: application.id, stage, note },
                         () => {
+                          posthog?.capture("application_stage_changed", {
+                            job_id: application.jobId,
+                            company_id: application.companyId,
+                            from_stage: application.stage,
+                            to_stage: stage,
+                          });
                           setNote("");
                           setAnnouncement(`Zapisano etap: ${stageLabels[stage]}.`);
                           pendingFocus.current = true;
@@ -128,6 +136,10 @@ export function RecruitingApplication({ application }: { application: Applicatio
               type="button"
               onClick={() => {
                 void run({ type: "assign_work_sample", applicationId: application.id }, () => {
+                  posthog?.capture("work_sample_assigned", {
+                    job_id: application.jobId,
+                    company_id: application.companyId,
+                  });
                   assignmentFocus.current = true;
                   setAnnouncement("Zlecono zadanie praktyczne.");
                 });
