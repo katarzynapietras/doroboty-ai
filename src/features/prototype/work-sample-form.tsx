@@ -1,4 +1,5 @@
 import { useLayoutEffect, useRef, useState, type FormEvent } from "react";
+import { usePostHog } from "@posthog/react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import type { Application } from "./model";
@@ -63,6 +64,7 @@ export function WorkSampleResponse({
 
 export function CandidateWorkSample({ application }: { application: Application }) {
   const { run } = usePrototype();
+  const posthog = usePostHog();
   const sample = application.workSample;
   const [fields, setFields] = useState(
     sample?.status === "assigned" ? (sample.draft ?? initialFields) : initialFields,
@@ -96,6 +98,11 @@ export function CandidateWorkSample({ application }: { application: Application 
     void run(
       { type: "submit_work_sample", applicationId: application.id, fields: parsed.data },
       () => {
+        posthog?.capture("work_sample_submitted", {
+          job_id: application.jobId,
+          company_id: application.companyId,
+          exercise_id: exerciseId,
+        });
         focusReceipt.current = true;
       },
     );

@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react";
 import { Link, useNavigate, useParams } from "react-router";
+import { usePostHog } from "@posthog/react";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -68,6 +69,7 @@ export function EmployerJobs() {
 export function EmployerJobEditor() {
   const { id } = useParams();
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state)!;
   const navigate = useNavigate();
   const existing = state.jobs.find((x) => x.id === id && x.companyId === person.companyId);
@@ -133,7 +135,23 @@ export function EmployerJobEditor() {
       );
       return;
     }
-    if (await run({ type: "publish", job: parsed.data })) navigate("/app/oferty");
+    if (await run({ type: "publish", job: parsed.data })) {
+      posthog?.capture("job_published", {
+        job_id: parsed.data.id,
+        company_id: parsed.data.companyId,
+        is_update: !!existing,
+        category: parsed.data.category,
+        function: parsed.data.function,
+        remote_status: parsed.data.remoteStatus,
+        seniority: parsed.data.seniority,
+      });
+      posthog?.logger.info("job published", {
+        job_id: parsed.data.id,
+        company_id: parsed.data.companyId,
+        is_update: !!existing,
+      });
+      navigate("/app/oferty");
+    }
   }
   return (
     <>

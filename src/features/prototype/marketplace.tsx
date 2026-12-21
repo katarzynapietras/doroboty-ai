@@ -22,6 +22,7 @@ import {
   contractLabels,
 } from "@/features/jobs/presentation";
 import type { JobWithCompany } from "@/features/jobs/types";
+import { usePostHog } from "@posthog/react";
 import { usePrototype } from "./store";
 import { isWorkSampleJob } from "./work-sample";
 import { currentPerson, publishedJobs } from "./model";
@@ -343,6 +344,7 @@ export function JobPage() {
     return () => cancelAnimationFrame(frame);
   }, [location.hash, location.key, slug]);
   const { state, run } = usePrototype();
+  const posthog = usePostHog();
   const person = currentPerson(state);
   const job = publishedJobs(state).find((x) => x.slug === slug);
   if (!job) return <NotFound />;
@@ -431,7 +433,14 @@ export function JobPage() {
                     variant="outline"
                     aria-label="Zapisz ofertę"
                     aria-pressed={saved}
-                    onClick={() => run({ type: "toggle_saved", jobId: job.id })}
+                    onClick={async () => {
+                      if (await run({ type: "toggle_saved", jobId: job.id }))
+                        posthog?.capture(saved ? "job_unsaved" : "job_saved", {
+                          job_id: job.id,
+                          company_id: job.companyId,
+                          source: "job_page",
+                        });
+                    }}
                   >
                     <Bookmark className={cn(saved && "fill-current")} />
                     Zapisz ofertę
